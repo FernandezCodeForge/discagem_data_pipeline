@@ -1,0 +1,29 @@
+app:
+  name: discagem-data-pipeline
+  bronze_path: data/bronze
+  silver_path: data/silver
+  gold_path: data/gold
+  quarantine_path: data/quarantine
+  bad_records_path: data/_bad_records
+  checkpoint_base: data/_checkpoints
+  repartition: 1
+ingestion:
+  source: csv
+  options: {header: true, delimiter: ",", encoding: "utf-8", inferSchema: false}
+schema:
+  - {name: data_ligacao, type: date, nullable: false}
+  - {name: operador, type: string, nullable: false}
+  - {name: turno, type: string, nullable: false}
+  - {name: cliente_id, type: string, nullable: false}
+  - {name: tentativas, type: integer, nullable: false}
+quality:
+  not_null: [data_ligacao, operador, turno, cliente_id, tentativas]
+  non_negative: [tentativas]
+  unique_combination: [data_ligacao, cliente_id]
+  allowed_turnos: [manha, tarde, noite]
+  max_null_ratio_pct: 1.0
+gold:
+  group_by: [data_ligacao, operador, turno]
+  metrics:
+    - {name: tentativas_total, expr: "sum(tentativas)"}
+    - {name: clientes_distintos, expr: "count_distinct(cliente_id)"}
